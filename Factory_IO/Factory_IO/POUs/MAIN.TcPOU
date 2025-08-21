@@ -13,10 +13,10 @@ VAR
 	fbMBusReadInputs		: FB_MBusReadInputs;
 	stRdInputsStat			: ST_MBusStatus;
 	
-	bInput0					: BOOL;
-	bInput1					: BOOL;
-	bInput2					: BOOL;
-	bInput3					: BOOL;
+	bItemReady				: BOOL;
+	bAtEntry				: BOOL;
+	bAtExit					: BOOL;
+	bFactoryIORunning		: BOOL;
 	bInput4					: BOOL;
 	bInput5					: BOOL;
 	bInput6					: BOOL;
@@ -35,8 +35,8 @@ VAR
 	fbMBusWriteCoils		: FB_MBusWriteCoils;
 	stWrCoilsStat			: ST_MBusStatus;
 	
-	bCoil0					: BOOL;
-	bCoil1					: BOOL;
+	bEntryConveyor			: BOOL;
+	bBufferConveyor			: BOOL;
 	bCoil2					: BOOL;
 	bCoil3					: BOOL;
 	bCoil4					: BOOL;
@@ -717,7 +717,7 @@ MBusWriteAct();
                                 <v n="Id">7L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput0"</v>
+                                <v n="Operand">"bItemReady"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -733,7 +733,7 @@ MBusWriteAct();
                                 <v n="Id">8L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput1"</v>
+                                <v n="Operand">"bAtEntry"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -749,7 +749,7 @@ MBusWriteAct();
                                 <v n="Id">9L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput2"</v>
+                                <v n="Operand">"bAtExit"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -765,7 +765,7 @@ MBusWriteAct();
                                 <v n="Id">10L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput3"</v>
+                                <v n="Operand">"bFactoryIORunning"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1735,7 +1735,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"bCoil0"</v>
+                                <v n="Operand">"bEntryConveyor"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1754,7 +1754,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"bCoil1"</v>
+                                <v n="Operand">"bBufferConveyor"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
