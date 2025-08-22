@@ -2576,24 +2576,33 @@ IF fbFactoryIORunFTrig.Q THEN
 	fbAxisZ.bMoveHome := FALSE;
 	fbAxisZ.bMoveWork := FALSE;
 	bGrab := FALSE;
+	bLidsPosRaise := FALSE;
 	bBasesPosRaise := FALSE;
 	bPartCounter := 0;
 	eState := WAIT_LID;
 END_IF
 
-IF fbLidAtPlaceFTrig.Q THEN
-	bClampLid := TRUE;
-	bLidsConveyor := FALSE;
-END_IF
+IF bFactoryIORunning THEN
 
-IF fbBaseAtPlaceFTrig.Q THEN
-	bClampBase := TRUE;
-	bBasesConveyor := FALSE;
-END_IF
-
-IF fbPartLeaving.Q THEN
-	bBasesPosRaise := FALSE;
-	bPartCounter := bPartCounter + 1;
+	IF bLidsPosRaise AND bLidAtPlace THEN
+		bLidsPosRaise := FALSE;
+	END_IF
+	
+	IF fbLidAtPlaceFTrig.Q THEN
+		bClampLid := TRUE;
+		bLidsConveyor := FALSE;
+	END_IF
+	
+	IF fbBaseAtPlaceFTrig.Q THEN
+		bClampBase := TRUE;
+		bBasesConveyor := FALSE;
+	END_IF
+	
+	IF fbPartLeaving.Q THEN
+		bBasesPosRaise := FALSE;
+		bPartCounter := bPartCounter + 1;
+	END_IF
+	
 END_IF
 
 CASE eState OF
@@ -2605,7 +2614,7 @@ CASE eState OF
 		fbAxisZ.bMoveHome := FALSE;
 		fbAxisZ.bMoveWork := TRUE;
 		IF fbAxisZ.bAtWork THEN
-			bGrab := TRUE;
+			bGrab := bItemDetected;
 			bClampLid := FALSE;
 			bLidsConveyor := TRUE;
 			eState := PICK_DONE;
@@ -2613,8 +2622,14 @@ CASE eState OF
 	PICK_DONE:
 		fbAxisZ.bMoveHome := TRUE;
 		fbAxisZ.bMoveWork := FALSE;
-		IF fbAxisZ.bAtHome THEN
-			eState := MOVE_LID;
+		IF fbAxisZ.bAtHome  THEN
+			IF bItemDetected THEN
+				eState := MOVE_LID;
+			ELSE
+				bLidsConveyor := TRUE;
+				bLidsPosRaise := TRUE;
+				eState := WAIT_LID;
+			END_IF
 		END_IF
 	MOVE_LID:
 		fbAxisX.bMoveHome := FALSE;
