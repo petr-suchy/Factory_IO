@@ -13,40 +13,40 @@ VAR
 	fbMBusReadInputs		: FB_MBusReadInputs;
 	stRdInputsStat			: ST_MBusStatus;
 	
-	bInput0					: BOOL;
-	bInput1					: BOOL;
-	bInput2					: BOOL;
-	bInput3					: BOOL;
-	bInput4					: BOOL;
-	bInput5					: BOOL;
-	bInput6					: BOOL;
-	bInput7					: BOOL;
-	bInput8					: BOOL;
-	bInput9					: BOOL;
-	bInput10				: BOOL;
-	bInput11				: BOOL;
-	bInput12				: BOOL;
-	bInput13				: BOOL;
-	bInput14				: BOOL;
-	bInput15				: BOOL;
+	bMovingX				: BOOL;
+	bMovingZ				: BOOL;
+	bItemDetected			: BOOL;
+	bLidAtPlace				: BOOL;
+	bLidClamped				: BOOL;
+	bLidsPosAtLimit			: BOOL;
+	bBaseAtPlace			: BOOL;
+	bBaseClamped			: BOOL;
+	bBasesPosAtLimit		: BOOL;
+	bPartLeaving			: BOOL;
+	bStartPB				: BOOL;
+	bResetPB				: BOOL;
+	bStopPB					: BOOL;
+	bEStop					: BOOL;
+	bAutoSW					: BOOL;
+	bFactoryIORunning		: BOOL;
 	
 	// Factory IO Digital Outputs
 	
 	fbMBusWriteCoils		: FB_MBusWriteCoils;
 	stWrCoilsStat			: ST_MBusStatus;
 	
-	bCoil0					: BOOL;
-	bCoil1					: BOOL;
-	bCoil2					: BOOL;
-	bCoil3					: BOOL;
-	bCoil4					: BOOL;
-	bCoil5					: BOOL;
-	bCoil6					: BOOL;
-	bCoil7					: BOOL;
-	bCoil8					: BOOL;
-	bCoil9					: BOOL;
-	bCoil10					: BOOL;
-	bCoil11					: BOOL;
+	bMoveX					: BOOL;
+	bMoveZ					: BOOL;
+	bGrab					: BOOL;
+	bLidsConveyor			: BOOL;
+	bClampLid				: BOOL;
+	bLidsPosRaise			: BOOL;
+	bBasesConveyor			: BOOL;
+	bClampBase				: BOOL;
+	BasesPosRaise			: BOOL;
+	bStartLight				: BOOL;
+	bResetLight				: BOOL;
+	bStopLight				: BOOL;
 	bCoil12					: BOOL;
 	bCoil13					: BOOL;
 	bCoil14					: BOOL;
@@ -71,7 +71,7 @@ VAR
 	fbMBusWriteHoldingRegs	: FB_MBusWriteHoldingRegs;
 	stWrRegsStat			: ST_MBusStatus;
 	
-	nHoldingReq0			: INT;
+	bPartCounter			: INT;
 	nHoldingReq1			: INT;
 	nHoldingReq2			: INT;
 	nHoldingReq3			: INT;
@@ -717,7 +717,7 @@ MBusWriteAct();
                                 <v n="Id">7L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput0"</v>
+                                <v n="Operand">"bMovingX"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -733,7 +733,7 @@ MBusWriteAct();
                                 <v n="Id">8L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput1"</v>
+                                <v n="Operand">"bMovingZ"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -749,7 +749,7 @@ MBusWriteAct();
                                 <v n="Id">9L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput2"</v>
+                                <v n="Operand">"bItemDetected"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -765,7 +765,7 @@ MBusWriteAct();
                                 <v n="Id">10L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput3"</v>
+                                <v n="Operand">"bLidAtPlace"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -781,7 +781,7 @@ MBusWriteAct();
                                 <v n="Id">11L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput4"</v>
+                                <v n="Operand">"bLidClamped"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -797,7 +797,7 @@ MBusWriteAct();
                                 <v n="Id">12L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput5"</v>
+                                <v n="Operand">"bLidsPosAtLimit"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -813,7 +813,7 @@ MBusWriteAct();
                                 <v n="Id">13L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput6"</v>
+                                <v n="Operand">"bBaseAtPlace"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -829,7 +829,7 @@ MBusWriteAct();
                                 <v n="Id">14L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput7"</v>
+                                <v n="Operand">"bBaseClamped"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -845,7 +845,7 @@ MBusWriteAct();
                                 <v n="Id">15L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput8"</v>
+                                <v n="Operand">"bBasesPosAtLimit"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -861,7 +861,7 @@ MBusWriteAct();
                                 <v n="Id">16L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput9"</v>
+                                <v n="Operand">"bPartLeaving"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -877,7 +877,7 @@ MBusWriteAct();
                                 <v n="Id">17L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput10"</v>
+                                <v n="Operand">"bStartPB"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -893,7 +893,7 @@ MBusWriteAct();
                                 <v n="Id">18L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput11"</v>
+                                <v n="Operand">"bResetPB"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -909,7 +909,7 @@ MBusWriteAct();
                                 <v n="Id">19L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput12"</v>
+                                <v n="Operand">"bStopPB"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -925,7 +925,7 @@ MBusWriteAct();
                                 <v n="Id">20L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput13"</v>
+                                <v n="Operand">"bEStop"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -941,7 +941,7 @@ MBusWriteAct();
                                 <v n="Id">21L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput14"</v>
+                                <v n="Operand">"bAutoSW"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -957,7 +957,7 @@ MBusWriteAct();
                                 <v n="Id">22L</v>
                               </o>
                               <o>
-                                <v n="Operand">"bInput15"</v>
+                                <v n="Operand">"bFactoryIORunning"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1735,7 +1735,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"bCoil0"</v>
+                                <v n="Operand">"bMoveX"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1754,7 +1754,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"bCoil1"</v>
+                                <v n="Operand">"bMoveZ"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1773,7 +1773,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"bCoil2"</v>
+                                <v n="Operand">"bGrab"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1792,7 +1792,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"bCoil3"</v>
+                                <v n="Operand">"bLidsConveyor"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1811,7 +1811,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"bCoil4"</v>
+                                <v n="Operand">"bClampLid"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1830,7 +1830,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"bCoil5"</v>
+                                <v n="Operand">"bLidsPosRaise"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1849,7 +1849,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"bCoil6"</v>
+                                <v n="Operand">"bBasesConveyor"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1868,7 +1868,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"bCoil7"</v>
+                                <v n="Operand">"bClampBase"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1887,7 +1887,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"bCoil8"</v>
+                                <v n="Operand">"BasesPosRaise"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1906,7 +1906,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"bCoil9"</v>
+                                <v n="Operand">"bStartLight"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1925,7 +1925,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"bCoil10"</v>
+                                <v n="Operand">"bResetLight"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1944,7 +1944,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"bCoil11"</v>
+                                <v n="Operand">"bStopLight"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -2304,7 +2304,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"nHoldingReq0"</v>
+                                <v n="Operand">"bPartCounter"</v>
                                 <v n="Type">"INT"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
