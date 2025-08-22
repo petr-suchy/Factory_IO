@@ -89,7 +89,21 @@ VAR
 	
 	bEnableRead				: BOOL;
 	bEnableWrite			: BOOL;
-
+	
+	bItemReadyPresent		: BOOL;
+	bAtEntryPresent			: BOOL;
+	bAtExitPresent			: BOOL;
+	
+	fbFactoryIORunRTrig		: R_TRIG;
+	fbItemReadyRTrig		: R_TRIG;
+	fbAtEntryFTrig			: F_TRIG;
+	fbAtExitFTrig			: F_TRIG;
+	
+	nItemsAtEntry			: UINT;
+	nItemsInBuffer			: UINT;
+	
+	bBufferIsFull			: BOOL;
+	
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -2538,43 +2552,52 @@ MBusWriteAct();
         </NWL>
       </Implementation>
     </Action>
-    <Action Name="ProcessAct" Id="{169353f0-c2c0-476d-b5a7-1b50b9ad0aba}">
+    <Action Name="ProcessAct" Id="{b72b9adc-d6b2-454d-bc05-f04083c52ef6}">
       <Implementation>
-        <NWL>
-          <XmlArchive>
-            <Data>
-              <o xml:space="preserve" t="NWLImplementationObject">
-                <v n="NetworkListComment">""</v>
-                <v n="DefaultViewMode">"Ld"</v>
-                <l2 n="NetworkList" cet="Network">
-                  <o>
-                    <v n="ILActive">false</v>
-                    <v n="FBDValid">false</v>
-                    <v n="ILValid">false</v>
-                    <l2 n="ILLines" />
-                    <v n="Comment">""</v>
-                    <v n="Title">""</v>
-                    <v n="Label">""</v>
-                    <v n="OutCommented">false</v>
-                    <l2 n="NetworkItems" />
-                    <l2 n="Connectors" />
-                    <v n="Id">1L</v>
-                  </o>
-                </l2>
-                <v n="BranchCounter">0</v>
-                <v n="ValidIds">true</v>
-              </o>
-            </Data>
-            <TypeList>
-              <Type n="Boolean">System.Boolean</Type>
-              <Type n="Int32">System.Int32</Type>
-              <Type n="Int64">System.Int64</Type>
-              <Type n="Network">{d9a99d73-b633-47db-b876-a752acb25871}</Type>
-              <Type n="NWLImplementationObject">{25e509de-33d4-4447-93f8-c9e4ea381c8b}</Type>
-              <Type n="String">System.String</Type>
-            </TypeList>
-          </XmlArchive>
-        </NWL>
+        <ST><![CDATA[bItemReadyPresent := NOT bItemReady;
+bAtEntryPresent := NOT bAtEntry;
+bAtExitPresent := NOT bAtExit;
+
+fbFactoryIORunRTrig(CLK := bFactoryIORunning);
+fbItemReadyRTrig(CLK := bItemReadyPresent);
+fbAtEntryFTrig(CLK := bAtEntryPresent);
+fbAtExitFTrig(CLK := bAtExitPresent);
+
+// After starting Factory IO, reset all state variables.
+IF fbFactoryIORunRTrig.Q THEN
+	nItemsAtEntry := 0;
+	nItemsInBuffer := 0;
+	bBufferIsFull := FALSE;
+END_IF
+
+// Add a new item when it appears on the entry conveyor belt.
+IF fbItemReadyRTrig.Q THEN
+	nItemsAtEntry := nItemsAtEntry + 1;
+END_IF
+
+// Subtract an item as it leaves the entry conveyor
+// and increment number of items on the buffer conveyor.
+IF fbAtEntryFTrig.Q THEN
+	nItemsAtEntry := nItemsAtEntry - 1;
+	nItemsInBuffer := nItemsInBuffer + 1;
+END_IF
+
+// Set the mark when the buffer conveyor is full.
+bBufferIsFull S= nItemsInBuffer = 3;
+
+// Subtract an item that leaves the buffer conveyor.
+IF fbAtExitFTrig.Q THEN
+	nItemsInBuffer := nItemsInBuffer - 1;
+END_IF
+
+// Reset the mark when the buffer conveyor in empty.
+bBufferIsFull R= nItemsInBuffer = 0;
+
+// Run the entry conveyor when there are items on it and the buffer conveyor isn't full.
+bEntryConveyor := nItemsAtEntry > 0 AND NOT bBufferIsFull;
+// Run the buffer conveyor when there is an item at entry or the conveyor is full.
+bBufferConveyor := bAtEntryPresent OR bBufferIsFull;
+]]></ST>
       </Implementation>
     </Action>
   </POU>
