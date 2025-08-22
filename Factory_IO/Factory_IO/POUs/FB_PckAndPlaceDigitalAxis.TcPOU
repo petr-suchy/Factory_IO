@@ -1,0 +1,58 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <POU Name="FB_PckAndPlaceDigitalAxis" Id="{2f2e7bcf-f5aa-4262-9371-3bfe1a005cd4}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_PckAndPlaceDigitalAxis
+VAR_INPUT
+	bEnable					: BOOL;
+	bAxisMoving				: BOOL;
+	bMoveHome				: BOOL;
+	bMoveWork				: BOOL;
+END_VAR
+VAR_OUTPUT
+	bMoveAxis				: BOOL;
+	bAtHome					: BOOL;
+	bAtWork					: BOOL;
+END_VAR
+VAR
+	fbEnableRTrig			: R_TRIG;
+	fbEnableFTrig			: F_TRIG;
+	fbAxisMovingRTrig		: R_TRIG;
+	fbAxisMovingFTrig		: F_TRIG;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbEnableRTrig(CLK := bEnable);
+fbEnableFTrig(CLK := bEnable);
+
+fbAxisMovingRTrig(CLK := bAxisMoving);
+fbAxisMovingFTrig(CLK := bAxisMoving);
+
+IF fbEnableRTrig.Q THEN
+	bAtHome := TRUE;
+	bAtWork := FALSE;
+	bMoveAxis := FALSE;
+END_IF
+
+IF fbEnableFTrig.Q THEN
+	bAtHome := FALSE;
+	bAtWork := FALSE;
+	bMoveAxis := FALSE;
+END_IF
+
+IF bEnable THEN
+
+	bMoveAxis R= bMoveHome AND NOT bMoveWork;
+	bMoveAxis S= bMoveWork AND NOT bMoveHome;
+	
+	bAtHome R= fbAxisMovingRTrig.Q;
+	bAtHome S= fbAxisMovingFTrig.Q AND NOT bMoveAxis;
+	
+	bAtWork R= fbAxisMovingRTrig.Q;
+	bAtWork S= fbAxisMovingFTrig.Q AND bMoveAxis;
+	
+END_IF
+
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

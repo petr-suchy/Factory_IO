@@ -43,7 +43,7 @@ VAR
 	bLidsPosRaise			: BOOL;
 	bBasesConveyor			: BOOL;
 	bClampBase				: BOOL;
-	BasesPosRaise			: BOOL;
+	bBasesPosRaise			: BOOL;
 	bStartLight				: BOOL;
 	bResetLight				: BOOL;
 	bStopLight				: BOOL;
@@ -89,7 +89,20 @@ VAR
 	
 	bEnableRead				: BOOL;
 	bEnableWrite			: BOOL;
+	
+	fbFactoryIORunRTrig		: R_TRIG;
+	fbFactoryIORunFTrig		: F_TRIG;
+	
+	fbLidAtPlaceFTrig		: F_TRIG;
+	fbBaseAtPlaceFTrig		: F_TRIG;
+	
+	fbPartLeaving			: F_TRIG;
 
+	fbAxisX					: FB_PckAndPlaceDigitalAxis;
+	fbAxisZ					: FB_PckAndPlaceDigitalAxis;
+	
+	eState					: (WAIT_LID, PICK_LID, PICK_DONE, MOVE_LID, WAIT_BASE, PLACE_BASE, PLACE_DONE, MOVE_BACK);
+	
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -1887,7 +1900,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"BasesPosRaise"</v>
+                                <v n="Operand">"bBasesPosRaise"</v>
                                 <v n="Type">"BOOL"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -2538,43 +2551,123 @@ MBusWriteAct();
         </NWL>
       </Implementation>
     </Action>
-    <Action Name="ProcessAct" Id="{169353f0-c2c0-476d-b5a7-1b50b9ad0aba}">
+    <Action Name="ProcessAct" Id="{17434cd7-562e-4719-971b-edea1a051397}">
       <Implementation>
-        <NWL>
-          <XmlArchive>
-            <Data>
-              <o xml:space="preserve" t="NWLImplementationObject">
-                <v n="NetworkListComment">""</v>
-                <v n="DefaultViewMode">"Ld"</v>
-                <l2 n="NetworkList" cet="Network">
-                  <o>
-                    <v n="ILActive">false</v>
-                    <v n="FBDValid">false</v>
-                    <v n="ILValid">false</v>
-                    <l2 n="ILLines" />
-                    <v n="Comment">""</v>
-                    <v n="Title">""</v>
-                    <v n="Label">""</v>
-                    <v n="OutCommented">false</v>
-                    <l2 n="NetworkItems" />
-                    <l2 n="Connectors" />
-                    <v n="Id">1L</v>
-                  </o>
-                </l2>
-                <v n="BranchCounter">0</v>
-                <v n="ValidIds">true</v>
-              </o>
-            </Data>
-            <TypeList>
-              <Type n="Boolean">System.Boolean</Type>
-              <Type n="Int32">System.Int32</Type>
-              <Type n="Int64">System.Int64</Type>
-              <Type n="Network">{d9a99d73-b633-47db-b876-a752acb25871}</Type>
-              <Type n="NWLImplementationObject">{25e509de-33d4-4447-93f8-c9e4ea381c8b}</Type>
-              <Type n="String">System.String</Type>
-            </TypeList>
-          </XmlArchive>
-        </NWL>
+        <ST><![CDATA[fbFactoryIORunRTrig(CLK := bFactoryIORunning);
+fbFactoryIORunFTrig(CLK := bFactoryIORunning);
+
+fbLidAtPlaceFTrig(CLK := bLidAtPlace);
+fbBaseAtPlaceFTrig(CLK := bBaseAtPlace);
+
+fbPartLeaving(CLK := bPartLeaving);
+
+IF fbFactoryIORunRTrig.Q THEN
+	bLidsConveyor := TRUE;
+	bBasesConveyor := TRUE;
+END_IF
+
+IF fbFactoryIORunFTrig.Q THEN
+	bLidsConveyor := FALSE;
+	bBasesConveyor := FALSE;
+	bClampLid := FALSE;
+	bClampBase := FALSE;
+	fbAxisX.bMoveHome := FALSE;
+	fbAxisX.bMoveWork := FALSE;
+	fbAxisZ.bMoveHome := FALSE;
+	fbAxisZ.bMoveWork := FALSE;
+	bGrab := FALSE;
+	bBasesPosRaise := FALSE;
+	bPartCounter := 0;
+	eState := WAIT_LID;
+END_IF
+
+IF fbLidAtPlaceFTrig.Q THEN
+	bClampLid := TRUE;
+	bLidsConveyor := FALSE;
+END_IF
+
+IF fbBaseAtPlaceFTrig.Q THEN
+	bClampBase := TRUE;
+	bBasesConveyor := FALSE;
+END_IF
+
+IF fbPartLeaving.Q THEN
+	bBasesPosRaise := FALSE;
+	bPartCounter := bPartCounter + 1;
+END_IF
+
+CASE eState OF
+	WAIT_LID:
+		IF bLidClamped THEN
+			eState := PICK_LID;
+		END_IF
+	PICK_LID:
+		fbAxisZ.bMoveHome := FALSE;
+		fbAxisZ.bMoveWork := TRUE;
+		IF fbAxisZ.bAtWork THEN
+			bGrab := TRUE;
+			bClampLid := FALSE;
+			bLidsConveyor := TRUE;
+			eState := PICK_DONE;
+		END_IF
+	PICK_DONE:
+		fbAxisZ.bMoveHome := TRUE;
+		fbAxisZ.bMoveWork := FALSE;
+		IF fbAxisZ.bAtHome THEN
+			eState := MOVE_LID;
+		END_IF
+	MOVE_LID:
+		fbAxisX.bMoveHome := FALSE;
+		fbAxisX.bMoveWork := TRUE;
+		IF fbAxisX.bAtWork THEN
+			eState := WAIT_BASE;
+		END_IF
+	WAIT_BASE:
+		IF bBaseClamped THEN
+			eState := PLACE_BASE;
+		END_IF
+	PLACE_BASE:
+		fbAxisZ.bMoveHome := FALSE;
+		fbAxisZ.bMoveWork := TRUE;
+		IF fbAxisZ.bAtWork THEN
+			bGrab := FALSE;
+			bClampBase := FALSE;
+			bBasesPosRaise := TRUE;
+			bBasesConveyor := TRUE;
+			eState := PLACE_DONE;
+		END_IF
+	PLACE_DONE:
+		fbAxisZ.bMoveHome := TRUE;
+		fbAxisZ.bMoveWork := FALSE;
+		IF fbAxisZ.bAtHome THEN
+			eState := MOVE_BACK;
+		END_IF
+	MOVE_BACK:
+		fbAxisX.bMoveHome := TRUE;
+		fbAxisX.bMoveWork := FALSE;
+		IF fbAxisX.bAtHome THEN
+			eState := WAIT_LID;
+		END_IF
+END_CASE
+
+fbAxisX(
+	bEnable:= bFactoryIORunning, 
+	bAxisMoving:= bMovingX, 
+	bMoveHome:= , 
+	bMoveWork:= , 
+	bMoveAxis=> bMoveX, 
+	bAtHome=> , 
+	bAtWork=> );
+
+fbAxisZ(
+	bEnable:= bFactoryIORunning, 
+	bAxisMoving:= bMovingZ, 
+	bMoveHome:= , 
+	bMoveWork:= , 
+	bMoveAxis=> bMoveZ, 
+	bAtHome=> , 
+	bAtWork=> );
+]]></ST>
       </Implementation>
     </Action>
   </POU>
