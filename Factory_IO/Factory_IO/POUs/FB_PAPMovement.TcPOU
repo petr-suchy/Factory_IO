@@ -1,0 +1,84 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <POU Name="FB_PAPMovement" Id="{712393dc-2fef-414a-9352-77b56343fbd2}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK ABSTRACT FB_PAPMovement
+VAR_INPUT
+	stAnalogRef		: REFERENCE TO ST_PAPAnalogRef;
+	bExecute		: BOOL;
+	tTimeout		: TIME := T#5S;
+END_VAR
+VAR_OUTPUT
+	bDone			: BOOL;
+	bBusy			: BOOL;
+	bError			: BOOL;
+END_VAR
+VAR
+	eMoveState		: (WAIT, MOVING, DONE, ERROR);
+	fbExeRTrig		: R_TRIG;
+	fbTimeoutTon	: TON;
+	nPosX_			: INT;
+	nPosZ_			: INT;
+	nDelta_			: INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbExeRTrig(CLK := bExecute);
+
+CASE eMoveState OF
+	WAIT: // Waiting for bExecute raising edge
+		bDone := FALSE;
+		bBusy := FALSE;
+		bError := FALSE;
+		
+		IF fbExeRTrig.Q THEN
+			bBusy := TRUE;
+			IF GetFBInput() THEN // is the input valid?
+				// Start timer and execute movement
+				fbTimeoutTon(IN := FALSE, PT := tTimeout);
+				eMoveState := MOVING;
+			ELSE
+				eMoveState := ERROR;
+			END_IF
+		END_IF
+
+	MOVING: // Wait until PAP reaches the position or until the timeout exprires
+		fbTimeoutTon(IN := TRUE);
+		stAnalogRef.nAxisXSetPos := nPosX_;
+		stAnalogRef.nAxisZSetPos := nPosZ_;
+		
+		IF ABS(stAnalogRef.nAxisXSetPos - stAnalogRef.nAxisXCurPos) <= nDelta_ AND
+		   ABS(stAnalogRef.nAxisZSetPos - stAnalogRef.nAxisZCurPos) <= nDelta_
+		THEN
+			fbTimeoutTon(IN := FALSE);
+			eMoveState := DONE;
+		ELSIF fbTimeoutTon.Q THEN
+			fbTimeoutTon(IN := FALSE);
+			eMoveState := ERROR;
+		END_IF
+		
+	DONE: // PAP has reached the position 
+		bDone := TRUE;
+		bBusy := FALSE;
+		IF NOT bExecute THEN
+			eMoveState := WAIT;
+		END_IF
+		
+	ERROR: // An error occurred
+		bError := TRUE;
+		bBusy := FALSE;
+		IF NOT bExecute THEN
+			eMoveState := WAIT;
+		END_IF
+	
+END_CASE
+]]></ST>
+    </Implementation>
+    <Method Name="GetFBInput" Id="{89f35e67-9e3c-49a5-928c-f043b9ba9706}">
+      <Declaration><![CDATA[METHOD PROTECTED ABSTRACT GetFBInput : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

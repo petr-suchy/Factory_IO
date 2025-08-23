@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <DUT Name="ST_PAPPosition" Id="{1ceb1c63-c15b-48c5-999a-c53792e25861}">
+    <Declaration><![CDATA[TYPE ST_PAPPosition :
+STRUCT
+	nPosX	: INT;
+	nPosZ	: INT;
+	nDelta	: INT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

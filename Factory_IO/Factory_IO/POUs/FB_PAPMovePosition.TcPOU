@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <POU Name="FB_PAPMovePosition" Id="{eb650857-7773-400e-9c83-2dd6127598e8}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_PAPMovePosition EXTENDS FB_PAPMovement
+VAR_IN_OUT
+	aPosArray : ARRAY[*] OF ST_PAPPosition;
+END_VAR
+VAR_INPUT
+	nPosition : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[SUPER^();
+]]></ST>
+    </Implementation>
+    <Method Name="GetFBInput" Id="{143ee479-77ae-4963-b7b1-0789ab1e3be1}">
+      <Declaration><![CDATA[METHOD PROTECTED GetFBInput : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nPosition >= LOWER_BOUND(aPosArray, 1) AND nPosition <= UPPER_BOUND(aPosArray, 1) THEN
+	// Copy position attributes
+	nPosX_ := aPosArray[nPosition].nPosX;
+	nPosZ_ := aPosArray[nPosition].nPosZ;
+	nDelta_ := aPosArray[nPosition].nDelta;
+	// Start timer and execute move
+	fbTimeoutTon(IN := FALSE, PT := tTimeout);
+	GetFBInput := TRUE;
+ELSE
+	GetFBInput := FALSE;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -57,8 +57,8 @@ VAR
 	fbMBusReadInputReqs		: FB_MBusReadInputRegs;
 	stRdRegsStat			: ST_MBusStatus;
 	
-	nAxisXCurVal			: INT;
-	nAxisZCurVal			: INT;
+	nAxisXCurPos			: INT;
+	nAxisZCurPos			: INT;
 	nInputReg2				: INT;
 	nInputReg3				: INT;
 	nInputReg4				: INT;
@@ -71,8 +71,8 @@ VAR
 	fbMBusWriteHoldingRegs	: FB_MBusWriteHoldingRegs;
 	stWrRegsStat			: ST_MBusStatus;
 	
-	nAxisXSetVal			: INT;
-	nAxisZSetVal			: INT;
+	nAxisXSetPos			: INT;
+	nAxisZSetPos			: INT;
 	nPartCounter			: INT;
 	nHoldingReq3			: INT;
 	nHoldingReq4			: INT;
@@ -89,6 +89,26 @@ VAR
 	
 	bEnableRead				: BOOL;
 	bEnableWrite			: BOOL;
+	
+	ePAPCurPos : (
+		ABOUT_PICK := 1,
+		PICK := 2,
+		ABOVE_PLACE := 3,
+		PLACE := 4
+	);
+	
+	aPosArray : ARRAY[1..4] OF ST_PAPPosition;
+	
+	stPAPAnalogRef : ST_PAPAnalogRef := (
+		nAxisXCurPos	:= nAxisXCurPos,
+		nAxisXSetPos	:= nAxisXSetPos,
+		nAxisZCurPos	:= nAxisZCurPos,
+		nAxisZSetPos	:= nAxisZSetPos,
+		bItemDetected	:= bItemDetected,
+		bGrab			:= bGrab
+	);
+	
+	fbPAPMovePosition : FB_PAPMovePosition;
 
 END_VAR
 ]]></Declaration>
@@ -1238,7 +1258,7 @@ MBusWriteAct();
                                 <v n="Id">39L</v>
                               </o>
                               <o>
-                                <v n="Operand">"nAxisXCurVal"</v>
+                                <v n="Operand">"nAxisXCurPos"</v>
                                 <v n="Type">"INT"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1254,7 +1274,7 @@ MBusWriteAct();
                                 <v n="Id">40L</v>
                               </o>
                               <o>
-                                <v n="Operand">"nAxisZCurVal"</v>
+                                <v n="Operand">"nAxisZCurPos"</v>
                                 <v n="Type">"INT"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -2304,7 +2324,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"nAxisXSetVal"</v>
+                                <v n="Operand">"nAxisXSetPos"</v>
                                 <v n="Type">"INT"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -2323,7 +2343,7 @@ MBusWriteAct();
                             </o>
                             <o>
                               <o n="Operand" t="Operand">
-                                <v n="Operand">"nAxisZSetVal"</v>
+                                <v n="Operand">"nAxisZSetPos"</v>
                                 <v n="Type">"INT"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -2538,43 +2558,19 @@ MBusWriteAct();
         </NWL>
       </Implementation>
     </Action>
-    <Action Name="ProcessAct" Id="{169353f0-c2c0-476d-b5a7-1b50b9ad0aba}">
+    <Action Name="ProcessAct" Id="{01a8caa5-9895-4679-b6b3-bdab7075bd2b}">
       <Implementation>
-        <NWL>
-          <XmlArchive>
-            <Data>
-              <o xml:space="preserve" t="NWLImplementationObject">
-                <v n="NetworkListComment">""</v>
-                <v n="DefaultViewMode">"Ld"</v>
-                <l2 n="NetworkList" cet="Network">
-                  <o>
-                    <v n="ILActive">false</v>
-                    <v n="FBDValid">false</v>
-                    <v n="ILValid">false</v>
-                    <l2 n="ILLines" />
-                    <v n="Comment">""</v>
-                    <v n="Title">""</v>
-                    <v n="Label">""</v>
-                    <v n="OutCommented">false</v>
-                    <l2 n="NetworkItems" />
-                    <l2 n="Connectors" />
-                    <v n="Id">1L</v>
-                  </o>
-                </l2>
-                <v n="BranchCounter">0</v>
-                <v n="ValidIds">true</v>
-              </o>
-            </Data>
-            <TypeList>
-              <Type n="Boolean">System.Boolean</Type>
-              <Type n="Int32">System.Int32</Type>
-              <Type n="Int64">System.Int64</Type>
-              <Type n="Network">{d9a99d73-b633-47db-b876-a752acb25871}</Type>
-              <Type n="NWLImplementationObject">{25e509de-33d4-4447-93f8-c9e4ea381c8b}</Type>
-              <Type n="String">System.String</Type>
-            </TypeList>
-          </XmlArchive>
-        </NWL>
+        <ST><![CDATA[
+fbPAPMovePosition(
+	stAnalogRef:= stPAPAnalogRef, 
+	bExecute:= , 
+	tTimeout:= T#5S, 
+	bDone=> , 
+	bBusy=> , 
+	bError=> , 
+	aPosArray:= aPosArray, 
+	nPosition:= ePAPCurPos);
+]]></ST>
       </Implementation>
     </Action>
   </POU>
