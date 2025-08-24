@@ -97,7 +97,7 @@ VAR
 		PLACE := 4
 	);
 	
-	aPosArray : ARRAY[1..4] OF ST_PAPPosition;
+	aPosArray : ARRAY[POS_ARRAY_LBOUND..POS_ARRAY_UBOUND] OF ST_PAPPosition;
 	
 	stPAPAnalogRef : ST_PAPAnalogRef := (
 		nAxisXCurPos	:= nAxisXCurPos,
@@ -107,9 +107,25 @@ VAR
 		bItemDetected	:= bItemDetected,
 		bGrab			:= bGrab
 	);
+	
+	fbPAPMovePositon		: FB_PAPMovePosition;
+	
+	nSelectedPos			: INT;
+	stCurPos				: ST_PAPPosition;
+	bPosIsValid				: BOOL;
+	bEnableMove				: BOOL;
+	bTriggerMove			: BOOL;
+	sMoveState				: STRING[10];
+
+	bMoveBusyIndic			: BOOL;
+	bMoveDoneIndic			: BOOL;
+	bMoveErrorIndic			: BOOL;
 
 END_VAR
-]]></Declaration>
+VAR CONSTANT
+	POS_ARRAY_LBOUND : INT := 1;
+	POS_ARRAY_UBOUND : INT := 4;
+END_VAR]]></Declaration>
     <Implementation>
       <ST><![CDATA[MBusReadAct();
 ControlAct();
@@ -2558,7 +2574,30 @@ MBusWriteAct();
     </Action>
     <Action Name="ProcessAct" Id="{01a8caa5-9895-4679-b6b3-bdab7075bd2b}">
       <Implementation>
-        <ST><![CDATA[]]></ST>
+        <ST><![CDATA[
+bPosIsValid := POS_ARRAY_LBOUND <= nSelectedPos AND nSelectedPos <= POS_ARRAY_UBOUND;
+
+IF bPosIsValid THEN
+	stCurPos := aPosArray[nSelectedPos];
+END_IF
+
+bEnableMove := bPosIsValid AND NOT fbPAPMovePositon.bBusy;
+
+bMoveBusyIndic := fbPAPMovePositon.bBusy;
+bMoveDoneIndic := (fbPAPMovePositon.bDone OR bMoveDoneIndic) AND NOT fbPAPMovePositon.bBusy;
+bMoveErrorIndic := (fbPAPMovePositon.bError OR bMoveErrorIndic) AND NOT fbPAPMovePositon.bBusy;
+
+fbPAPMovePositon(
+	stAnalogRef:= stPAPAnalogRef, 
+	bExecute:= bEnableMove AND bTriggerMove, 
+	nPosX:= stCurPos.nPosX, 
+	nPosZ:= stCurPos.nPosZ, 
+	nDelta:= stCurPos.nDelta, 
+	tTimeout:= T#3S, 
+	bDone=> , 
+	bBusy=> , 
+	bError=> );
+]]></ST>
       </Implementation>
     </Action>
   </POU>
