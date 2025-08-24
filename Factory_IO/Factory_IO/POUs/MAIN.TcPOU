@@ -107,8 +107,6 @@ VAR
 		bItemDetected	:= bItemDetected,
 		bGrab			:= bGrab
 	);
-	
-	fbPAPMovePosition : FB_PAPMovePosition;
 
 END_VAR
 ]]></Declaration>
@@ -2560,17 +2558,7 @@ MBusWriteAct();
     </Action>
     <Action Name="ProcessAct" Id="{01a8caa5-9895-4679-b6b3-bdab7075bd2b}">
       <Implementation>
-        <ST><![CDATA[
-fbPAPMovePosition(
-	stAnalogRef:= stPAPAnalogRef, 
-	bExecute:= , 
-	tTimeout:= T#5S, 
-	bDone=> , 
-	bBusy=> , 
-	bError=> , 
-	aPosArray:= aPosArray, 
-	nPosition:= ePAPCurPos);
-]]></ST>
+        <ST><![CDATA[]]></ST>
       </Implementation>
     </Action>
   </POU>

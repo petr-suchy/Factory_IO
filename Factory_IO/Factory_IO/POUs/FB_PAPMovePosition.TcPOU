@@ -1,34 +1,85 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
-  <POU Name="FB_PAPMovePosition" Id="{eb650857-7773-400e-9c83-2dd6127598e8}" SpecialFunc="None">
-    <Declaration><![CDATA[FUNCTION_BLOCK FB_PAPMovePosition EXTENDS FB_PAPMovement
-VAR_IN_OUT
-	aPosArray : ARRAY[*] OF ST_PAPPosition;
-END_VAR
+  <POU Name="FB_PAPMovePosition" Id="{712393dc-2fef-414a-9352-77b56343fbd2}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK ABSTRACT FB_PAPMovePosition
 VAR_INPUT
-	nPosition : INT;
+	stAnalogRef		: REFERENCE TO ST_PAPAnalogRef;
+	bExecute		: BOOL;
+	nPosX			: INT;
+	nPosZ			: INT;
+	nDelta			: INT;
+	tTimeout		: TIME;
+END_VAR
+VAR_OUTPUT
+	bDone			: BOOL;
+	bBusy			: BOOL;
+	bError			: BOOL;
+END_VAR
+VAR
+	eMoveState		: (WAIT, MOVING, DONE, ERROR);
+	fbExeRTrig		: R_TRIG;
+	fbTimeoutTon	: TON;
+	nPosX_			: INT;
+	nPosZ_			: INT;
+	nDelta_			: INT;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[SUPER^();
+      <ST><![CDATA[fbExeRTrig(CLK := bExecute);
+
+CASE eMoveState OF
+	WAIT: // Waiting for bExecute raising edge
+		bDone := FALSE;
+		bBusy := FALSE;
+		bError := FALSE;
+		
+		IF fbExeRTrig.Q THEN
+			// Copy coordinates
+			nPosX_ := nPosX;
+			nPosZ_ := nPosZ;
+			nDelta_ := nDelta;
+			// Start timer and execute movement
+			fbTimeoutTon(IN := FALSE, PT := tTimeout);
+			eMoveState := MOVING;
+		END_IF
+
+	MOVING: // Wait until PAP reaches the position or until the timeout exprires
+		fbTimeoutTon(IN := TRUE);
+		stAnalogRef.nAxisXSetPos := nPosX_;
+		stAnalogRef.nAxisZSetPos := nPosZ_;
+		
+		IF ABS(stAnalogRef.nAxisXSetPos - stAnalogRef.nAxisXCurPos) <= nDelta_ AND
+		   ABS(stAnalogRef.nAxisZSetPos - stAnalogRef.nAxisZCurPos) <= nDelta_
+		THEN
+			fbTimeoutTon(IN := FALSE);
+			eMoveState := DONE;
+		ELSIF fbTimeoutTon.Q THEN
+			fbTimeoutTon(IN := FALSE);
+			eMoveState := ERROR;
+		END_IF
+		
+	DONE: // PAP has reached the position 
+		bDone := TRUE;
+		bBusy := FALSE;
+		IF NOT bExecute THEN
+			eMoveState := WAIT;
+		END_IF
+		
+	ERROR: // An error occurred
+		bError := TRUE;
+		bBusy := FALSE;
+		IF NOT bExecute THEN
+			eMoveState := WAIT;
+		END_IF
+	
+END_CASE
 ]]></ST>
     </Implementation>
-    <Method Name="GetFBInput" Id="{143ee479-77ae-4963-b7b1-0789ab1e3be1}">
-      <Declaration><![CDATA[METHOD PROTECTED GetFBInput : BOOL
+    <Method Name="GetFBInput" Id="{89f35e67-9e3c-49a5-928c-f043b9ba9706}">
+      <Declaration><![CDATA[METHOD PROTECTED ABSTRACT GetFBInput : BOOL
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[IF nPosition >= LOWER_BOUND(aPosArray, 1) AND nPosition <= UPPER_BOUND(aPosArray, 1) THEN
-	// Copy position attributes
-	nPosX_ := aPosArray[nPosition].nPosX;
-	nPosZ_ := aPosArray[nPosition].nPosZ;
-	nDelta_ := aPosArray[nPosition].nDelta;
-	// Start timer and execute move
-	fbTimeoutTon(IN := FALSE, PT := tTimeout);
-	GetFBInput := TRUE;
-ELSE
-	GetFBInput := FALSE;
-END_IF
-]]></ST>
+        <ST><![CDATA[]]></ST>
       </Implementation>
     </Method>
   </POU>
