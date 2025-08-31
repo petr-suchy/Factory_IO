@@ -57,8 +57,8 @@ VAR
 	fbMBusReadInputReqs		: FB_MBusReadInputRegs;
 	stRdRegsStat			: ST_MBusStatus;
 	
-	nAxisXCurPos			: INT;
-	nAxisZCurPos			: INT;
+	nAxisXActPos			: INT;
+	nAxisZActPos			: INT;
 	nInputReg2				: INT;
 	nInputReg3				: INT;
 	nInputReg4				: INT;
@@ -97,29 +97,22 @@ VAR
 		PLACE := 4
 	);
 	
-	aPosArray : ARRAY[POS_ARRAY_LBOUND..POS_ARRAY_UBOUND] OF ST_PAPPosition;
-	
-	stPAPAnalogRef : ST_PAPAnalogRef := (
-		nAxisXCurPos	:= nAxisXCurPos,
-		nAxisXSetPos	:= nAxisXSetPos,
-		nAxisZCurPos	:= nAxisZCurPos,
-		nAxisZSetPos	:= nAxisZSetPos,
-		bItemDetected	:= bItemDetected,
-		bGrab			:= bGrab
-	);
+	aPosArray				: ARRAY[POS_ARRAY_LBOUND..POS_ARRAY_UBOUND] OF ST_PAPPosition;
 	
 	fbPAPMovePositon		: FB_PAPMovePosition;
-	
+
 	nSelectedPos			: INT;
 	stCurPos				: ST_PAPPosition;
 	bPosIsValid				: BOOL;
 	bEnableMove				: BOOL;
 	bTriggerMove			: BOOL;
-	sMoveState				: STRING[10];
-
+	
 	bMoveBusyIndic			: BOOL;
 	bMoveDoneIndic			: BOOL;
 	bMoveErrorIndic			: BOOL;
+	
+	fbFactoryIORunRTrig		: R_TRIG;
+	fbFactoryIoRunFTrig		: F_TRIG;
 
 END_VAR
 VAR CONSTANT
@@ -1272,7 +1265,7 @@ MBusWriteAct();
                                 <v n="Id">39L</v>
                               </o>
                               <o>
-                                <v n="Operand">"nAxisXCurPos"</v>
+                                <v n="Operand">"nAxisXActPos"</v>
                                 <v n="Type">"INT"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -1288,7 +1281,7 @@ MBusWriteAct();
                                 <v n="Id">40L</v>
                               </o>
                               <o>
-                                <v n="Operand">"nAxisZCurPos"</v>
+                                <v n="Operand">"nAxisZActPos"</v>
                                 <v n="Type">"INT"</v>
                                 <v n="Comment">""</v>
                                 <v n="SymbolComment">""</v>
@@ -2575,28 +2568,38 @@ MBusWriteAct();
     <Action Name="ProcessAct" Id="{01a8caa5-9895-4679-b6b3-bdab7075bd2b}">
       <Implementation>
         <ST><![CDATA[
+fbFactoryIORunRTrig(CLK := bFactoryIORunning);
+fbFactoryIORunFTrig(CLK := bFactoryIORunning);
+
+IF fbFactoryIORunRTrig.Q THEN
+	//
+END_IF
+
 bPosIsValid := POS_ARRAY_LBOUND <= nSelectedPos AND nSelectedPos <= POS_ARRAY_UBOUND;
 
 IF bPosIsValid THEN
 	stCurPos := aPosArray[nSelectedPos];
 END_IF
 
-bEnableMove := bPosIsValid AND NOT fbPAPMovePositon.bBusy;
+bEnableMove := bPosIsValid AND bFactoryIORunning AND NOT fbPAPMovePositon.bBusy;
 
 bMoveBusyIndic := fbPAPMovePositon.bBusy;
 bMoveDoneIndic := (fbPAPMovePositon.bDone OR bMoveDoneIndic) AND NOT fbPAPMovePositon.bBusy;
 bMoveErrorIndic := (fbPAPMovePositon.bError OR bMoveErrorIndic) AND NOT fbPAPMovePositon.bBusy;
 
 fbPAPMovePositon(
-	stAnalogRef:= stPAPAnalogRef, 
 	bExecute:= bEnableMove AND bTriggerMove, 
 	nPosX:= stCurPos.nPosX, 
 	nPosZ:= stCurPos.nPosZ, 
 	nDelta:= stCurPos.nDelta, 
-	tTimeout:= T#3S, 
+	tTimeout:= T#5S, 
+	nAxisXActPos:= nAxisXActPos,
+	nAxisZActPos:= nAxisZActPos,
 	bDone=> , 
 	bBusy=> , 
-	bError=> );
+	bError=> , 
+	nAxisXSetPos=> nAxisXSetPos, 
+	nAxisZSetPos=> nAxisZSetPos);
 ]]></ST>
       </Implementation>
     </Action>

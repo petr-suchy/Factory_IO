@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.15">
+  <POU Name="FB_PartsFeeder" Id="{c2f8a95f-139d-455a-b1dc-8e5a35f6dc96}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_PartsFeeder
+VAR_INPUT
+	bEnable				: BOOL;
+	bPartAtPlace		: BOOL;
+END_VAR
+VAR_OUTPUT
+	bDone				: BOOL;
+	bBusy				: BOOL;
+	bError				: BOOL;
+	bConveyorOn			: BOOL;
+	bPartStopperOn		: BOOL;
+END_VAR
+VAR
+	fbEnableRTrig		: R_TRIG;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbEnableRTrig(CLK := bEnable);
+
+bPartStopperOn S= bEnable;
+
+bConveyorOn S= fbEnableRTrig.Q AND NOT bPartAtPlace;
+bConveyorOn R= NOT bEnable OR bPartAtPlace;
+
+bDone S= bEnable AND bBusy AND bPartAtPlace;
+bDone R= NOT bEnable;
+bBusy := bEnable AND NOT bDone;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

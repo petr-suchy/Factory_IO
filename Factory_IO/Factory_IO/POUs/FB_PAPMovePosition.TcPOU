@@ -3,17 +3,20 @@
   <POU Name="FB_PAPMovePosition" Id="{712393dc-2fef-414a-9352-77b56343fbd2}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_PAPMovePosition
 VAR_INPUT
-	stAnalogRef		: REFERENCE TO ST_PAPAnalogRef;
 	bExecute		: BOOL;
 	nPosX			: INT;
 	nPosZ			: INT;
 	nDelta			: INT;
 	tTimeout		: TIME;
+	nAxisXActPos	: INT;
+	nAxisZActPos	: INT;
 END_VAR
 VAR_OUTPUT
 	bDone			: BOOL;
 	bBusy			: BOOL;
 	bError			: BOOL;
+	nAxisXSetPos	: INT;
+	nAxisZSetPos	: INT;
 END_VAR
 VAR
 	eMoveState		: (WAIT, MOVING, DONE, ERROR);
@@ -35,26 +38,20 @@ CASE eMoveState OF
 		
 		IF fbExeRTrig.Q THEN
 			bBusy := TRUE;
-			IF __ISVALIDREF(stAnalogRef) THEN
-				// Copy coordinates
-				nPosX_ := nPosX;
-				nPosZ_ := nPosZ;
-				nDelta_ := nDelta;
-				// Start timer and execute movement
-				fbTimeoutTon(IN := FALSE, PT := tTimeout);
-				eMoveState := MOVING;
-			ELSE
-				eMoveState := ERROR;
-			END_IF
+			// Copy coordinates
+			nAxisXSetPos := nPosX;
+			nAxisZSetPos := nPosZ;
+			nDelta_ := nDelta;
+			// Set timer and execute movement
+			fbTimeoutTon(IN := FALSE, PT := tTimeout);
+			eMoveState := MOVING;
 		END_IF
 
 	MOVING: // Wait until PAP reaches the position or until the timeout exprires
 		fbTimeoutTon(IN := TRUE);
-		stAnalogRef.nAxisXSetPos := nPosX_;
-		stAnalogRef.nAxisZSetPos := nPosZ_;
 		
-		IF ABS(stAnalogRef.nAxisXSetPos - stAnalogRef.nAxisXCurPos) <= nDelta_ AND
-		   ABS(stAnalogRef.nAxisZSetPos - stAnalogRef.nAxisZCurPos) <= nDelta_
+		IF ABS(nAxisXSetPos - nAxisXActPos) <= nDelta_ AND
+		   ABS(nAxisZSetPos - nAxisZActPos) <= nDelta_
 		THEN
 			fbTimeoutTon(IN := FALSE);
 			eMoveState := DONE;
