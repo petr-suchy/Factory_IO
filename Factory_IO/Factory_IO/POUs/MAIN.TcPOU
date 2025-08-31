@@ -91,10 +91,10 @@ VAR
 	bEnableWrite			: BOOL;
 	
 	ePAPCurPos : (
-		ABOUT_PICK := 1,
-		PICK := 2,
-		ABOVE_PLACE := 3,
-		PLACE := 4
+		ABOVE_PICK_POS := 1,
+		PICK_POS := 2,
+		ABOVE_PLACE_POS := 3,
+		PLACE_POS := 4
 	);
 	
 	aPosArray				: ARRAY[POS_ARRAY_LBOUND..POS_ARRAY_UBOUND] OF ST_PAPPosition;
@@ -113,6 +113,13 @@ VAR
 	
 	fbFactoryIORunRTrig		: R_TRIG;
 	fbFactoryIoRunFTrig		: F_TRIG;
+	
+	eState					: (WAIT_FACTORY, INIT, WAIT_LID, PICK_LID, PICK_DONE, MOVE_LID, WAIT_BASE, PLACE_BASE, PLACE_DONE, MOVE_BACK, ERROR);
+	
+	fbLidAtPlaceRTrig		: R_TRIG;
+	fbBaseAtPlaceRTrig		: R_TRIG;
+	
+	fbPartLeavingFTrig		: F_TRIG;
 
 END_VAR
 VAR CONSTANT
@@ -2571,9 +2578,168 @@ MBusWriteAct();
 fbFactoryIORunRTrig(CLK := bFactoryIORunning);
 fbFactoryIORunFTrig(CLK := bFactoryIORunning);
 
+fbLidAtPlaceRTrig(CLK := bLidAtPlace);
+fbBaseAtPlaceRTrig(CLK := bBaseAtPlace);
+
+fbPartLeavingFTrig(CLK := bPartLeaving);
+
 IF fbFactoryIORunRTrig.Q THEN
-	//
+	bLidInputConveyor := TRUE;
+	bStopLid := TRUE;
+	bBaseInputConveyor := TRUE;
+	bStopBase := TRUE;
 END_IF
+
+IF fbFactoryIORunFTrig.Q THEN
+	bLidInputConveyor := FALSE;
+	bStopLid := FALSE;
+	bLidOutputConveyor := FALSE;
+	bBaseInputConveyor := FALSE;
+	bStopBase := FALSE;
+	bBaseOutputConveyor := FALSE;
+	bGrab := FALSE;
+	bStartLight := FALSE;
+	bResetLight := FALSE;
+	bStopLight := FALSE;
+	nAxisXSetPos := 0;
+	nAxisZSetPos := 0;
+	nPartCounter := 0;
+	
+	eState := WAIT_FACTORY;
+	bMoveBusyIndic := FALSE;
+	bMoveDoneIndic := FALSE;
+	bMoveErrorIndic := FALSE;
+	bTriggerMove := FALSE;
+END_IF
+
+IF bFactoryIORunning THEN
+
+	bMoveBusyIndic := fbPAPMovePositon.bBusy;
+	bMoveDoneIndic := (fbPAPMovePositon.bDone OR bMoveDoneIndic) AND NOT fbPAPMovePositon.bBusy;
+	bMoveErrorIndic := (fbPAPMovePositon.bError OR bMoveErrorIndic) AND NOT fbPAPMovePositon.bBusy;
+
+	// Stop the lid input conveyor whnen a lid reaches the pick point
+	IF fbLidAtPlaceRTrig.Q THEN
+		bLidInputConveyor := FALSE;
+	END_IF
+	
+	// Stop the base input conveyor when a base reaches the place point
+	IF fbBaseAtPlaceRTrig.Q THEN
+		bBaseInputConveyor := FALSE;
+	END_IF
+	
+	IF fbPartLeavingFTrig.Q THEN
+		nPartCounter := nPartCounter + 1;
+		bStopBase := TRUE;
+		bBaseOutputConveyor := FALSE;
+	END_IF
+
+	IF fbPAPMovePositon.bError THEN
+		bTriggerMove := FALSE;
+		eState := ERROR;
+	END_IF
+
+END_IF
+
+CASE eState OF
+	WAIT_FACTORY:
+		IF bFactoryIORunning THEN
+			eState := INIT;
+		END_IF
+	INIT:
+		nSelectedPos := ABOVE_PICK_POS;
+		bTriggerMove := TRUE;
+		
+		IF fbPAPMovePositon.bDone THEN
+			bTriggerMove := FALSE;
+			eState := WAIT_LID;
+		END_IF
+	WAIT_LID:
+		IF bLidAtPlace THEN
+			eState := PICK_LID;
+		END_IF
+	PICK_LID:
+		nSelectedPos := PICK_POS;
+		bTriggerMove := TRUE;
+		
+		IF fbPAPMovePositon.bDone THEN
+			bTriggerMove := FALSE;
+			bGrab := bItemDetected;
+			eState := PICK_DONE;
+		END_IF
+	PICK_DONE:
+		nSelectedPos := ABOVE_PICK_POS;
+		bTriggerMove := TRUE;
+		
+		IF fbPAPMovePositon.bDone THEN
+			bTriggerMove := FALSE;
+			bLidInputConveyor := TRUE;
+			
+			IF bItemDetected THEN
+				eState := MOVE_LID;
+			ELSE
+				eState := ERROR;
+			END_IF
+		END_IF
+	MOVE_LID:
+		nSelectedPos := ABOVE_PLACE_POS;
+		bTriggerMove := TRUE;
+		
+		IF fbPAPMovePositon.bDone THEN
+			bTriggerMove := FALSE;
+
+			IF bItemDetected THEN
+				eState := WAIT_BASE;
+			ELSE
+				eState := ERROR;
+			END_IF
+		END_IF
+	WAIT_BASE:
+		IF bBaseAtPlace THEN
+			eState := PLACE_BASE;
+		END_IF
+	PLACE_BASE:
+		nSelectedPos := PLACE_POS;
+		bTriggerMove := TRUE;
+		
+		IF fbPAPMovePositon.bDone THEN
+			bTriggerMove := FALSE;
+			bGrab := FALSE;
+			bStopBase := FALSE;
+			bBaseOutputConveyor := TRUE;
+			eState := PLACE_DONE;
+		END_IF
+	PLACE_DONE:
+		nSelectedPos := ABOVE_PLACE_POS;
+		bTriggerMove := TRUE;
+		
+		IF fbPAPMovePositon.bDone THEN
+			bTriggerMove := FALSE;
+			
+			IF NOT bItemDetected THEN
+				bBaseInputConveyor := TRUE;
+				bBaseOutputConveyor := TRUE;
+				eState := MOVE_BACK;
+			ELSE
+				eState := ERROR;
+			END_IF
+		END_IF
+	MOVE_BACK:
+		nSelectedPos := ABOVE_PICK_POS;
+		bTriggerMove := TRUE;
+
+		IF fbPAPMovePositon.bDone THEN
+			bTriggerMove := FALSE;
+			eState := WAIT_LID;
+		END_IF
+
+	ERROR:
+		bLidInputConveyor := FALSE;
+		bLidOutputConveyor := FALSE;
+		bBaseInputConveyor := FALSE;
+		bBaseOutputConveyor := FALSE;
+		
+END_CASE
 
 bPosIsValid := POS_ARRAY_LBOUND <= nSelectedPos AND nSelectedPos <= POS_ARRAY_UBOUND;
 
@@ -2583,11 +2749,8 @@ END_IF
 
 bEnableMove := bPosIsValid AND bFactoryIORunning AND NOT fbPAPMovePositon.bBusy;
 
-bMoveBusyIndic := fbPAPMovePositon.bBusy;
-bMoveDoneIndic := (fbPAPMovePositon.bDone OR bMoveDoneIndic) AND NOT fbPAPMovePositon.bBusy;
-bMoveErrorIndic := (fbPAPMovePositon.bError OR bMoveErrorIndic) AND NOT fbPAPMovePositon.bBusy;
-
 fbPAPMovePositon(
+	bReset := NOT bFactoryIORunning,
 	bExecute:= bEnableMove AND bTriggerMove, 
 	nPosX:= stCurPos.nPosX, 
 	nPosZ:= stCurPos.nPosZ, 
@@ -2600,6 +2763,7 @@ fbPAPMovePositon(
 	bError=> , 
 	nAxisXSetPos=> nAxisXSetPos, 
 	nAxisZSetPos=> nAxisZSetPos);
+
 ]]></ST>
       </Implementation>
     </Action>

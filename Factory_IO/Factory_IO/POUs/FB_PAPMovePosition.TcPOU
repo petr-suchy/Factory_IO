@@ -3,6 +3,7 @@
   <POU Name="FB_PAPMovePosition" Id="{712393dc-2fef-414a-9352-77b56343fbd2}" SpecialFunc="None">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_PAPMovePosition
 VAR_INPUT
+	bReset			: BOOL;
 	bExecute		: BOOL;
 	nPosX			: INT;
 	nPosZ			: INT;
@@ -20,6 +21,7 @@ VAR_OUTPUT
 END_VAR
 VAR
 	eMoveState		: (WAIT, MOVING, DONE, ERROR);
+	fbResetRTrig	: R_TRIG;
 	fbExeRTrig		: R_TRIG;
 	fbTimeoutTon	: TON;
 	nPosX_			: INT;
@@ -28,7 +30,15 @@ VAR
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[fbExeRTrig(CLK := bExecute);
+      <ST><![CDATA[fbResetRTrig(CLK := bReset);
+fbExeRTrig(CLK := bExecute);
+
+IF fbResetRTrig.Q THEN
+	eMoveState := WAIT;
+	fbTimeoutTon(IN := FALSE);
+	nAxisXSetPos := 0;
+	nAxisZSetPos := 0;
+END_IF
 
 CASE eMoveState OF
 	WAIT: // Waiting for bExecute raising edge
@@ -36,7 +46,7 @@ CASE eMoveState OF
 		bBusy := FALSE;
 		bError := FALSE;
 		
-		IF fbExeRTrig.Q THEN
+		IF fbExeRTrig.Q AND NOT bReset THEN
 			bBusy := TRUE;
 			// Copy coordinates
 			nAxisXSetPos := nPosX;
